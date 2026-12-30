@@ -27,7 +27,7 @@ pub fn compress_2adic_block(samples: &[i64]) -> (u8, u8, Vec<u8>) {
     let mut zz = Vec::with_capacity(samples.len());
     let mut or_all = 0u64;
     for (i, &x) in samples.iter().enumerate() {
-        let d = match i { 0 => x, 1 => x - samples[0], _ => x - ((samples[i - 1] << 1) - samples[i - 2]) };
+        let d = match i { 0 => x, 1 => x.wrapping_sub(samples[0]), _ => x.wrapping_sub(samples[i - 1].wrapping_shl(1).wrapping_sub(samples[i - 2])) };
         let u = ((d << 1) ^ (d >> 63)) as u64;
         zz.push(u);
         or_all |= u;

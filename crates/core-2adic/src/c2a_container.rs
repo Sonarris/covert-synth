@@ -20,7 +20,7 @@ pub fn decompress_2adic_block(shift: u8, w: u8, packed: &[u8], count: usize) -> 
     }
     let mut out = Vec::with_capacity(count);
     for (i, &d) in deltas.iter().enumerate() {
-        out.push(match i { 0 => d, 1 => d + out[0], _ => d + ((out[i - 1] << 1) - out[i - 2]) });
+        out.push(match i { 0 => d, 1 => d.wrapping_add(out[0]), _ => d.wrapping_add(out[i - 1].wrapping_shl(1).wrapping_sub(out[i - 2])) });
     }
     out
 }
