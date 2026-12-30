@@ -1,0 +1,62 @@
+#![no_std]
+extern crate alloc;
+pub mod c2a_container;
+pub mod osc;
+
+use alloc::vec::Vec;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyOctave { pub key: u64, pub octave: u32, pub value: u64 }
+
+#[inline]
+pub const fn decompose_key_octave(n: u64) -> KeyOctave {
+    if n == 0 { return KeyOctave { key: 0, octave: 0, value: 0 }; }
+    let octave = n.trailing_zeros();
+    let key = n >> octave;
+    KeyOctave { key, octave, value: key << octave }
+}
+
+#[inline]
+pub const fn compose_key_octave(key: u64, octave: u32) -> u64 { key << octave }
+
+#[inline]
+pub const fn kihz_to_hz(kihz: u64) -> u64 { kihz << 10 }
+
+pub fn compress_2adic_block(samples: &[i64]) -> (u8, u8, Vec<u8>) {
+    let mut zz = Vec::with_capacity(samples.len());
+    let mut or_all = 0u64;
+    for (i, &x) in samples.iter().enumerate() {
+        let d = match i { 0 => x, 1 => x - samples[0], _ => x - ((samples[i - 1] << 1) - samples[i - 2]) };
+        let u = ((d << 1) ^ (d >> 63)) as u64;
+        zz.push(u);
+        or_all |= u;
+    }
+    if or_all == 0 { return (0, 0, Vec::new()); }
+    let shift = or_all.trailing_zeros() as u8;
+    let mut max_r = 0u64;
+    for u in &mut zz { *u >>= shift; if *u > max_r { max_r = *u; } }
+    let w = (64 - max_r.leading_zeros()) as u8;
+    let mut out = alloc::vec![0u8; (((zz.len() as u64) * (w as u64) + 7) >> 3) as usize];
+    let mut bit_pos = 0u64;
+    for r in zz {
+        for b in 0..w {
+            if ((r >> b) & 1) != 0 { out[(bit_pos >> 3) as usize] |= 1 << (bit_pos & 7); }
+            bit_pos += 1;
+        }
+    }
+    (shift, w, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn verify_c2a_roundtrip() {
+        use c2a_container::{decode_c2a, encode_c2a, C2aHeader};
+        use osc::PhaseOscillator64;
+        let mut osc = PhaseOscillator64::new_same_key(5, 7, 3, 6);
+        let s: Vec<i64> = (0..512).map(|_| osc.next_triangle_q62()).collect();
+        let h = C2aHeader { key: 5, rate_octave: 7, bit_octave: 3, channels: 1, frames: 512 };
+        assert_eq!((h, s.clone()), decode_c2a(&encode_c2a(h, &s)).unwrap());
+    }
+}
