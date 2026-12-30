@@ -1,8 +1,32 @@
-# `covert-synth` — Pure 64-Bit Integer 2-Adic Audio Synthesizer & `.c2a` Engine
+# COVERT SYNTH :: PURE 64-BIT INTEGER 2-ADIC AUDIO SYNTHESIZER & `.c2a` ENGINE
 
-## Architecture (C4 Model: `docs/architecture/workspace.dsl`)
-- **`crates/core-2adic` (`#![no_std]`):** Zero-float `u64` wrapping phase accumulators (`PhaseOscillator64`), LSB-normalized exact `ActiveBits` oscillators, 64-bit signed integer State-Variable Filter (`IntegerSvf64`), and lossless `.c2a` (`C2A\x01`) bit-plane compression.
-- **`crates/agent-mcp`:** Stdio JSON-RPC 2.0 server (`synthesize_2adic_c2a`, `decompose_key_octave`) rendering odd-key-aligned `.c2a` stems (`DecomposeKeyOctave(bytes).Key == Key`).
+**Covert Synth** is a deterministic, zero-floating-point, `#![no_std]`-compatible digital audio synthesizer and `.c2a` (`C2A\x01`) stem generator written in native **Rust**. Every oscillator phase accumulator, filter coefficient, word-length mask, and lossless compression block operates strictly via hardware bit-shifts (`<<`, `>>`) on irreducible **Odd Keys** ($1, 3, 5, 7, 9, \dots$) and **Binary Octaves** ($\text{Key} \ll \text{Octave}$).
 
-## Verification (`make test`)
-Runs unit & end-to-end DFIR round-trip tests across Odd Keys `1, 3, 5, 7, 9` (`1024KiHz/64b`, `768KiHz/48b`, `640KiHz/40b`, `896KiHz/56b`, `576KiHz/36b`).
+---
+
+## 01. C4 & STRUCTURIZR SYSTEM TOPOLOGY (`docs/architecture/workspace.dsl`)
+
+| Crate / Module | Target | Architectural Responsibility |
+| :--- | :--- | :--- |
+| **`crates/core-2adic`** | `#![no_std]` + `alloc` | Zero-heap-allocation 2-adic DSP kernel (`lib.rs`, `osc.rs`, `svf.rs`, `c2a_container.rs`) |
+| **`crates/agent-mcp`** | `std` Binary | Stdio JSON-RPC 2.0 MCP server exposing `synthesize_2adic_c2a` and `decompose_key_octave` |
+
+---
+
+## 02. IMPLEMENTED DSP & CONTAINER MODULES
+
+- **2-Adic Key/Octave Decomposition (`src/lib.rs`):** `decompose_key_octave`, `compose_key_octave`, `kihz_to_hz` ($\text{KiHz} \ll 10$), and two's-complement wrapping 2nd-order linear prediction (`compress_2adic_block`).
+- **64-Bit Wrapping Phase Oscillators (`src/osc.rs`):** `PhaseOscillator64` with zero-drift `u64` wrapping phase accumulation (`step = ((freq_hz << 64) / rate_hz)`) and LSB-normalized `next_triangle_exact()` bit-depth masking (`shift_mask = 64 - bits`) across full-scale `64-bit` (Key 1), `48-bit` (Key 3), `40-bit` (Key 5), `56-bit` (Key 7), and `36-bit` (Key 9).
+- **64-Bit Integer State-Variable Filter (`src/svf.rs`):** `IntegerSvf64` 2-pole lowpass filter using pure saturating integer arithmetic and bit-shift cutoff/damping (`>> cutoff_shift`, `>> damp_shift`).
+- **`.c2a` (`C2A\x01`) Lossless Codec (`src/c2a_container.rs`):** 64-byte fixed binary header, shared trailing-zero `CommonShift` extraction, tight $W$-bit plane packing, and automatic Odd-Key file-size alignment (`decompose_key_octave(len).key == header.key`).
+
+---
+
+## 03. VERIFICATION & BUILD (`Makefile`)
+
+```sh
+# Execute unit & 10-case Stereo/Mono Odd-Key 1..9 DFIR round-trip suite
+make test
+```
+
+- **Reference Specs:** [docs/DSP_AND_C2A_ARCHITECTURE.md](docs/DSP_AND_C2A_ARCHITECTURE.md) · [docs/architecture/workspace.dsl](docs/architecture/workspace.dsl)
