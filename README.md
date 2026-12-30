@@ -30,3 +30,9 @@ make test
 ```
 
 - **Reference Specs:** [docs/DSP_AND_C2A_ARCHITECTURE.md](docs/DSP_AND_C2A_ARCHITECTURE.md) · [docs/architecture/workspace.dsl](docs/architecture/workspace.dsl)
+
+## Documentation Table of Contents (`docs/`)
+- [docs/README.md](docs/README.md) — Central Documentation Index
+- [docs/DSP_AND_C2A_ARCHITECTURE.md](docs/DSP_AND_C2A_ARCHITECTURE.md) — Pure 64-Bit Integer 2-Adic DSP & `.c2a` Codec Specification
+- [docs/architecture/README.md](docs/architecture/README.md) — C4 / Structurizr Model ([workspace.dsl](docs/architecture/workspace.dsl))
+- [docs/dfir-reports/README.md](docs/dfir-reports/README.md) — DFIR Audit Reports ([LATEST_RESULTS.md](docs/dfir-reports/LATEST_RESULTS.md))
