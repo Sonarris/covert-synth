@@ -2,6 +2,7 @@
 extern crate alloc;
 pub mod c2a_container;
 pub mod osc;
+pub mod svf;
 
 use alloc::vec::Vec;
 
@@ -59,4 +60,24 @@ mod tests {
         let h = C2aHeader { key: k, rate_octave: ro as u8, bit_octave: bo as u8, channels: 1, frames: 512 }; let enc = encode_c2a(h, &s); assert_eq!(decompose_key_octave(enc.len() as u64).key, k);
         assert_eq!((h, s.clone()), decode_c2a(&enc).unwrap()); }
     }
+}
+
+#[test]
+fn verify_integer_svf_and_stereo_keys() {
+    use c2a_container::{decode_c2a, encode_c2a, C2aHeader};
+    use osc::PhaseOscillator64;
+    use svf::IntegerSvf64;
+    let mut osc_l = PhaseOscillator64::new_same_key(3, 8, 4, 7); // Key 3: 768 KiHz / 48-bit
+    let mut osc_r = PhaseOscillator64::new_same_key(3, 8, 4, 8);
+    let mut svf_l = IntegerSvf64::new(3, 2);
+    let mut svf_r = IntegerSvf64::new(3, 2);
+    let mut interleaved = alloc::vec::Vec::with_capacity(512);
+    for _ in 0..256 {
+        interleaved.push(svf_l.process_lp(osc_l.next_triangle_exact()));
+        interleaved.push(svf_r.process_lp(osc_r.next_triangle_exact()));
+    }
+    let hdr = C2aHeader { key: 3, rate_octave: 8, bit_octave: 4, channels: 2, frames: 256 };
+    let enc = encode_c2a(hdr, &interleaved);
+    assert_eq!(decompose_key_octave(enc.len() as u64).key, 3);
+    assert_eq!((hdr, interleaved), decode_c2a(&enc).unwrap());
 }
