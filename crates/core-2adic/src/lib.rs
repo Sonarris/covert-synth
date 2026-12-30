@@ -54,9 +54,9 @@ mod tests {
     fn verify_c2a_roundtrip() {
         use c2a_container::{decode_c2a, encode_c2a, C2aHeader};
         use osc::PhaseOscillator64;
-        let mut osc = PhaseOscillator64::new_same_key(5, 7, 3, 6);
-        let s: Vec<i64> = (0..512).map(|_| osc.next_triangle_q62()).collect();
-        let h = C2aHeader { key: 5, rate_octave: 7, bit_octave: 3, channels: 1, frames: 512 };
-        assert_eq!((h, s.clone()), decode_c2a(&encode_c2a(h, &s)).unwrap());
+        for &(k, ro, bo, fo) in &[(1,10,6,9),(3,8,4,7),(5,7,3,6),(7,7,3,6),(9,6,2,5)] { let mut osc = PhaseOscillator64::new_same_key(k, ro, bo, fo);
+        let s: Vec<i64> = (0..512).map(|_| osc.next_triangle_exact()).collect();
+        let h = C2aHeader { key: k, rate_octave: ro as u8, bit_octave: bo as u8, channels: 1, frames: 512 }; let enc = encode_c2a(h, &s); assert_eq!(decompose_key_octave(enc.len() as u64).key, k);
+        assert_eq!((h, s.clone()), decode_c2a(&enc).unwrap()); }
     }
 }

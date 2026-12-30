@@ -26,7 +26,7 @@ fn main() {
             let frames = parse_u64(&line, "\"frames\"", 1024);
             let path = parse_str(&line, "\"out_path\"", "/tmp/stem_key5.c2a");
             let mut osc = PhaseOscillator64::new_same_key(key, rate_oct, bit_oct, freq_oct);
-            let samples: Vec<i64> = (0..frames).map(|_| osc.next_triangle_q62()).collect();
+            let samples: Vec<i64> = (0..frames).map(|_| osc.next_triangle_exact()).collect();
             let hdr = C2aHeader { key, rate_octave: rate_oct as u8, bit_octave: bit_oct as u8, channels: 1, frames };
             let c2a_bytes = encode_c2a(hdr, &samples);
             let _ = std::fs::write(path, &c2a_bytes);

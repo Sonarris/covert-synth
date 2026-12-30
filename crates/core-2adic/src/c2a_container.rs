@@ -1,5 +1,5 @@
 use alloc::vec::Vec;
-use crate::{compose_key_octave, compress_2adic_block, kihz_to_hz};
+use crate::{compose_key_octave, compress_2adic_block, decompose_key_octave, kihz_to_hz};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct C2aHeader { pub key: u64, pub rate_octave: u8, pub bit_octave: u8, pub channels: u8, pub frames: u64 }
@@ -39,6 +39,9 @@ pub fn encode_c2a(hdr: C2aHeader, samples: &[i64]) -> Vec<u8> {
     buf[15] = shift; buf[40] = w;
     buf[44..48].copy_from_slice(&(payload.len() as u32).to_le_bytes());
     buf.extend_from_slice(&payload);
+    while hdr.key > 0 && (hdr.key & 1) == 1 && decompose_key_octave(buf.len() as u64).key != hdr.key {
+        buf.push(0);
+    }
     buf
 }
 
